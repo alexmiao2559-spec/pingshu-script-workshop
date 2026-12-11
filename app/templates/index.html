@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>评书文字改写工具</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <section class="header">
+      <div>
+        <h1>评书文字改写工具</h1>
+        <p>先把电子书或片段改成能说、能评、能留扣子的口播稿。定稿后再拿去配音。</p>
+      </div>
+      <div class="status-pill {% if local_llm_ready or cloud_llm_ready %}ok{% else %}warn{% endif %}">
+        {% if local_llm_ready or cloud_llm_ready %}LLM 精修已配置{% else %}本地规则可用{% endif %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <form action="/jobs" method="post" enctype="multipart/form-data" class="form-grid">
+        <label>
+          <span>标题</span>
+          <input type="text" name="title" placeholder="留空则使用文件名">
+        </label>
+
+        <label>
+          <span>改写方式</span>
+          <select name="pingshu_mode">
+            <option value="rule" selected>本地规则：快速骨架稿</option>
+            <option value="llm">LLM 精修：正式评书稿</option>
+          </select>
+          <small>本地规则不需要 API；LLM 精修质量更高，适合最终成稿。</small>
+        </label>
+
+        <label>
+          <span>LLM 后端</span>
+          <select name="llm_backend">
+            <option value="local_ollama" selected>本地 Ollama{% if not local_llm_ready %}（未配置）{% endif %}</option>
+            <option value="cloud_qwen_plus">兼容 OpenAI 的 API{% if not cloud_llm_ready %}（未配置）{% endif %}</option>
+          </select>
+          <small>只有选择 LLM 精修才会把书稿发送到所选服务。</small>
+        </label>
+
+        <label class="wide">
+          <span>上传电子书</span>
+          <input type="file" name="book" accept=".txt,.pdf,.docx,.epub">
+          <small>支持 {{ supported }}。也可以不传文件，直接在下面粘贴文字。</small>
+        </label>
+
+        <label class="wide">
+          <span>粘贴文字</span>
+          <textarea name="pasted_text" rows="10" placeholder="把你要改写的片段粘贴在这里。上传文件和粘贴文字二选一即可。"></textarea>
+        </label>
+
+        <label>
+          <span>目标听众</span>
+          <select name="pingshu_audience">
+            <option value="亲子启蒙" selected>亲子启蒙：少典故，多动作</option>
+            <option value="校园普及">校园普及：讲清因果</option>
+            <option value="大众演出">大众演出：冲突与评点并重</option>
+            <option value="书馆深听">书馆深听：可保留更多书理</option>
+          </select>
+        </label>
+
+        <label>
+          <span>单回目标时长</span>
+          <input type="number" name="pingshu_duration_minutes" min="3" max="60" value="8">
+        </label>
+
+        <label>
+          <span>语言风格</span>
+          <select name="pingshu_language_style">
+            <option value="现代口语评书" selected>现代口语评书</option>
+            <option value="亲子轻快评书">亲子轻快评书</option>
+            <option value="半文半白">半文半白</option>
+            <option value="古朴章回">古朴章回</option>
+          </select>
+        </label>
+
+        <label>
+          <span>每段处理字数</span>
+          <input type="number" name="max_chars" min="600" max="4000" value="{{ default_max_chars }}">
+          <small>LLM 精修建议 1200-2200；本地规则可适当更大。</small>
+        </label>
+
+        <div class="actions wide">
+          <button type="submit">开始改写</button>
+        </div>
+      </form>
+    </section>
+
+    {% if jobs %}
+    <section class="jobs">
+      <h2>最近稿件</h2>
+      <div class="job-list">
+        {% for job in jobs %}
+          <a class="job-row" href="/jobs/{{ job.id }}">
+            <strong>{{ job.title }}</strong>
+            <span>{{ job.status }} · {{ job.progress }}%</span>
+          </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>

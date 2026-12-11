@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ job.title }} · 评书稿</title>
+  <link rel="stylesheet" href="/static/style.css">
+  {% if job.status not in ["done", "error"] %}
+  <script defer src="/static/app.js"></script>
+  {% endif %}
+</head>
+<body data-job-id="{{ job.id }}">
+  <main class="shell narrow">
+    <section class="header">
+      <div>
+        <h1>{{ job.title }}</h1>
+        <p>{{ job.pingshu_audience }} · {{ job.pingshu_language_style }} · {{ job.pingshu_mode }}{% if job.llm_backend %} · {{ job.llm_backend }}{% endif %}</p>
+      </div>
+      <a class="link-button" href="/">新建稿件</a>
+    </section>
+
+    <section class="panel">
+      <div class="progress-top">
+        <strong id="status">{{ job.status }}</strong>
+        <span id="progress-label">{{ job.progress }}%</span>
+      </div>
+      <div class="progress"><div id="progress-bar" style="width: {{ job.progress }}%"></div></div>
+      <p id="message" class="message">{{ job.message }}</p>
+      <p class="muted">分段：<span id="chunks">{{ job.chunks_done }}/{{ job.chunks_total }}</span></p>
+    </section>
+
+    {% if job.status == "done" %}
+    <section class="panel">
+      <h2>下载</h2>
+      <div class="download-row">
+        {% for filename, label in job.outputs.items() %}
+          <a class="primary-link {% if not loop.first %}secondary{% endif %}" href="/jobs/{{ job.id }}/download/{{ filename }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      <p class="muted">建议先读 `完整评书稿`。送 VoxCPM2 时优先用 `VoxCPM2 导演稿`；需要旧标记时再用 `通用标记稿`。</p>
+    </section>
+    {% endif %}
+
+    {% if job.status == "error" %}
+    <section class="panel error">
+      <h2>任务失败</h2>
+      <p class="error-message">{{ job.message }}</p>
+      <form action="/jobs/{{ job.id }}/resume" method="post" class="resume-form">
+        <button type="submit">继续改写</button>
+      </form>
+      <p class="muted">继续时会读取已保存的分段，只从未完成的段落往后跑。</p>
+      {% if job.outputs %}
+      <div class="download-row">
+        {% for filename, label in job.outputs.items() %}
+          <a class="primary-link secondary" href="/jobs/{{ job.id }}/download/{{ filename }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if job.chapters %}
+    <section class="panel">
+      <h2>原文章节</h2>
+      <div class="chapter-list">
+        {% for chapter in job.chapters %}
+          <div><strong>{{ chapter.title }}</strong><span>{{ chapter.chars }} 字</span></div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </main>
+</body>
+</html>
