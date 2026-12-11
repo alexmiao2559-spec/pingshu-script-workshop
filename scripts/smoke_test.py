@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+STATUS_FIELDS = {"status", "progress", "message", "chunks_done", "chunks_total"}
 
 
 def main() -> None:
@@ -32,6 +33,7 @@ def main() -> None:
             job_url = response.headers["location"]
             job = client.get(f"/api{job_url}")
             job.raise_for_status()
+            assert job.json().keys() == STATUS_FIELDS
             assert job.json()["status"] == "done", job.json()["message"]
             assert client.get(job_url).is_success
 
@@ -40,6 +42,18 @@ def main() -> None:
                 output.raise_for_status()
                 assert "小满" in output.content.decode("utf-8")
             assert client.get(f"{job_url}/download/missing.txt").status_code == 404
+
+            invalid = client.post(
+                "/jobs",
+                files={"book": ("broken.pdf", b"not a PDF", "application/pdf")},
+                follow_redirects=False,
+            )
+            assert invalid.status_code == 303, invalid.text
+            invalid_url = invalid.headers["location"]
+            error = client.get(f"/api{invalid_url}").json()
+            assert error.keys() == STATUS_FIELDS and error["status"] == "error"
+            assert error["message"] == "改写未完成。错误详情保存在本机的任务记录中。"
+            assert error["message"] in client.get(invalid_url).text
     print("OK – sample upload, local rewrite, job page, and three downloads")
 
 

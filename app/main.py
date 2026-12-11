@@ -109,12 +109,21 @@ async def create_job(
 
 @app.get("/jobs/{job_id}", response_class=HTMLResponse)
 def job_page(request: Request, job_id: str) -> HTMLResponse:
-    return templates.TemplateResponse("job.html", {"request": request, "job": _load_or_404(job_id)})
+    job = _load_or_404(job_id)
+    job["message"] = _job_message(job)
+    return templates.TemplateResponse("job.html", {"request": request, "job": job})
 
 
 @app.get("/api/jobs/{job_id}")
 def job_status(job_id: str) -> dict:
-    return _load_or_404(job_id)
+    job = _load_or_404(job_id)
+    return {
+        "status": job["status"],
+        "progress": job.get("progress", 0),
+        "message": _job_message(job),
+        "chunks_done": job.get("chunks_done", 0),
+        "chunks_total": job.get("chunks_total", 0),
+    }
 
 
 @app.post("/jobs/{job_id}/resume")
@@ -423,6 +432,12 @@ def _load_or_404(job_id: str) -> dict:
         return load_job(settings.workspace_path, job_id)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail="Job not found") from exc
+
+
+def _job_message(job: dict) -> str:
+    if job["status"] == "error":
+        return "改写未完成。错误详情保存在本机的任务记录中。"
+    return str(job.get("message") or "")
 
 
 def _resolve_llm_config(settings, backend: str) -> dict[str, str]:
