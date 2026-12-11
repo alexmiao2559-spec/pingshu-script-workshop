@@ -29,9 +29,9 @@ def index(request: Request) -> HTMLResponse:
     local_llm = _resolve_llm_config(settings, "local_ollama")
     cloud_llm = _resolve_llm_config(settings, "cloud_qwen_plus")
     return templates.TemplateResponse(
-        "index.html",
-        {
-            "request": request,
+        request=request,
+        name="index.html",
+        context={
             "jobs": list_jobs(settings.workspace_path)[:10],
             "supported": ", ".join(sorted(SUPPORTED_EXTENSIONS)),
             "default_max_chars": settings.default_max_chars,
@@ -111,7 +111,7 @@ async def create_job(
 def job_page(request: Request, job_id: str) -> HTMLResponse:
     job = _load_or_404(job_id)
     job["message"] = _job_message(job)
-    return templates.TemplateResponse("job.html", {"request": request, "job": job})
+    return templates.TemplateResponse(request=request, name="job.html", context={"job": job})
 
 
 @app.get("/api/jobs/{job_id}")

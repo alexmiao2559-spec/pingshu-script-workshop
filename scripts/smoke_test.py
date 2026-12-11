@@ -22,6 +22,7 @@ def main() -> None:
             home = client.get("/")
             home.raise_for_status()
             assert "评书文字改写工具" in home.text
+            assert client.get("/static/style.css").headers["content-type"].startswith("text/css")
 
             response = client.post(
                 "/jobs",
